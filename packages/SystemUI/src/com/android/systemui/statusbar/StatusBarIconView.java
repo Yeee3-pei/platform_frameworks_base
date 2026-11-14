@@ -30,6 +30,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrixColorFilter;
@@ -37,8 +38,11 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.util.FloatProperty;
@@ -182,6 +186,27 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     private float mDozeAmount;
     private final NotificationDozeHelper mDozer;
 
+    // User-configurable status bar icon scale (Settings.System.STATUS_BAR_ICON_SCALE_FACTOR)
+    private float mUserIconScale = 1.0f;
+    private final ContentObserver mIconScaleObserver =
+            new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    float scale = readUserIconScale();
+                    if (scale != mUserIconScale) {
+                        mUserIconScale = scale;
+                        maybeUpdateIconScaleDimens();
+                        invalidate();
+                    }
+                }
+            };
+
+    private float readUserIconScale() {
+        float scale = Settings.System.getFloat(getContext().getContentResolver(),
+                Settings.System.STATUS_BAR_ICON_SCALE_FACTOR, 1.0f);
+        return Math.min(1.0f, Math.max(0.5f, scale));
+    }
+
     public StatusBarIconView(Context context, String slot, StatusBarNotification sbn) {
         this(context, slot, sbn, false);
     }
@@ -204,6 +229,21 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         if (Flags.statusBarMonochromeIconsFix()) {
             setCropToPadding(true);
         }
+    }
+
+    @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mUserIconScale = readUserIconScale();
+        getContext().getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.STATUS_BAR_ICON_SCALE_FACTOR),
+                false, mIconScaleObserver, UserHandle.USER_ALL);
+    }
+
+    @Override
+    public void onDetachedFromWindow() {
+        getContext().getContentResolver().unregisterContentObserver(mIconScaleObserver);
+        super.onDetachedFromWindow();
     }
 
     /** Should always be preceded by {@link #reloadDimens()} */
@@ -282,7 +322,8 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         }
 
         // scale image to fit new icon size
-        mIconScale = iconScale * mScaleToFitNewIconSize;
+        // shortcut: scales system icons only; notification icons intentionally unaffected
+        mIconScale = iconScale * mScaleToFitNewIconSize * mUserIconScale;
     }
 
     private float getIconHeight() {
