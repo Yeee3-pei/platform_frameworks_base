@@ -28,10 +28,15 @@ interface SecureSettingsRepository {
     /** Returns a [Flow] tracking the value of a setting as a [Boolean]. */
     fun boolSetting(name: String, defaultValue: Boolean = false): Flow<Boolean>
 
+    /** Returns a [Flow] tracking the value of a setting as a [String]. */
+    fun stringSetting(name: String): Flow<String?>
+
     /** Updates the value of the setting with the given name. */
     suspend fun setInt(name: String, value: Int)
 
     suspend fun getInt(name: String, defaultValue: Int = 0): Int
+
+    suspend fun setBoolean(name: String, value: Boolean)
 
     suspend fun getString(name: String): String?
 }

@@ -67,8 +67,36 @@ class SecureSettingsRepositoryImpl(
         return intSetting(name, if (defaultValue) 1 else 0).map { it != 0 }
     }
 
+    override fun stringSetting(name: String): Flow<String?> {
+        return callbackFlow {
+                val observer =
+                    object : ContentObserver(null) {
+                        override fun onChange(selfChange: Boolean) {
+                            trySend(Unit)
+                        }
+                    }
+
+                contentResolver.registerContentObserver(
+                    Settings.Secure.getUriFor(name),
+                    /* notifyForDescendants= */ false,
+                    observer,
+                )
+                send(Unit)
+
+                awaitClose { contentResolver.unregisterContentObserver(observer) }
+            }
+            .map { Settings.Secure.getString(contentResolver, name) }
+            .flowOn(backgroundDispatcher)
+    }
+
     override suspend fun setInt(name: String, value: Int) {
         withContext(backgroundDispatcher) { Settings.Secure.putInt(contentResolver, name, value) }
+    }
+
+    override suspend fun setBoolean(name: String, value: Boolean) {
+        withContext(backgroundDispatcher) {
+            Settings.Secure.putInt(contentResolver, name, if (value) 1 else 0)
+        }
     }
 
     override suspend fun getInt(name: String, defaultValue: Int): Int {
