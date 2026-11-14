@@ -48,7 +48,7 @@ public class ClockPreference extends DropDownPreference implements TunerService.
     public void onAttached() {
         super.onAttached();
         Dependency.get(TunerService.class).addTunable(this, StatusBarIconController.ICON_HIDE_LIST,
-                Clock.CLOCK_SECONDS);
+                Clock.STATUS_BAR_CLOCK_SECONDS);
     }
 
     @Override
@@ -63,7 +63,7 @@ public class ClockPreference extends DropDownPreference implements TunerService.
             mReceivedClock = true;
             mHideList = StatusBarIconController.getIconHideList(getContext(), newValue);
             mClockEnabled = !mHideList.contains(mClock);
-        } else if (Clock.CLOCK_SECONDS.equals(key)) {
+        } else if (Clock.STATUS_BAR_CLOCK_SECONDS.equals(key)) {
             mReceivedSeconds = true;
             mHasSeconds = newValue != null && Integer.parseInt(newValue) != 0;
         }
@@ -84,7 +84,7 @@ public class ClockPreference extends DropDownPreference implements TunerService.
 
     @Override
     protected boolean persistString(String value) {
-        Dependency.get(TunerService.class).setValue(Clock.CLOCK_SECONDS, SECONDS.equals(value) ? 1
+        Dependency.get(TunerService.class).setValue(Clock.STATUS_BAR_CLOCK_SECONDS, SECONDS.equals(value) ? 1
                 : 0);
         if (DISABLED.equals(value)) {
             mHideList.add(mClock);
