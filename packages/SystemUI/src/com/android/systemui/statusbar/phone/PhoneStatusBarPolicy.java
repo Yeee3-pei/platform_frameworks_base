@@ -32,6 +32,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -42,6 +43,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.provider.Settings.Global;
 import android.service.notification.ZenModeConfig;
 import android.telecom.TelecomManager;
@@ -135,6 +137,7 @@ public class PhoneStatusBarPolicy
     private final String mSlotScreenRecord;
     private final String mSlotConnectedDisplay;
     private final String mSlotFirewall;
+    private final String mSlotNetworkTraffic;
     private final int mDisplayId;
     private final SharedPreferences mSharedPreferences;
     private final DateFormatUtil mDateFormatUtil;
@@ -177,6 +180,7 @@ public class PhoneStatusBarPolicy
 
     private boolean mProfileIconVisible = false;
     private boolean mFirewallVisible = false;
+    private boolean mShowNetworkTraffic;
 
     private int mLastResumedActivityUid = -1;
 
@@ -261,6 +265,8 @@ public class PhoneStatusBarPolicy
         mSlotScreenRecord = resources.getString(
                 com.android.internal.R.string.status_bar_screen_record);
         mSlotFirewall = resources.getString(R.string.status_bar_firewall_slot);
+        mSlotNetworkTraffic = resources.getString(
+                com.android.internal.R.string.status_bar_network_traffic);
 
         mDisplayId = displayId;
         mSharedPreferences = sharedPreferences;
@@ -368,6 +374,14 @@ public class PhoneStatusBarPolicy
         // firewall
         mIconController.setIcon(mSlotFirewall, R.drawable.stat_sys_firewall, null);
         mIconController.setIconVisibility(mSlotFirewall, mFirewallVisible);
+
+        // network traffic
+        mShowNetworkTraffic = Settings.System.getIntForUser(mContext.getContentResolver(),
+                Settings.System.NETWORK_TRAFFIC_ENABLED, 0, UserHandle.USER_CURRENT) == 1;
+        mIconController.setNetworkTraffic(mSlotNetworkTraffic);
+        mContext.getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.NETWORK_TRAFFIC_ENABLED),
+                false, mNetworkTrafficObserver, UserHandle.USER_ALL);
 
         mRotationLockController.addCallback(this);
         mBluetooth.addCallback(this);
@@ -583,6 +597,26 @@ public class PhoneStatusBarPolicy
         mIconController.setIcon(mSlotBluetooth, iconId, contentDescription);
         mIconController.setIconVisibility(mSlotBluetooth, bluetoothVisible);
     }
+
+    private final void updateNetworkTraffic() {
+        if (mShowNetworkTraffic) {
+            mIconController.setNetworkTraffic(mSlotNetworkTraffic);
+        } else {
+            mIconController.removeIcon(mSlotNetworkTraffic, 0);
+        }
+    }
+
+    private final ContentObserver mNetworkTrafficObserver = new ContentObserver(null) {
+        @Override
+        public void onChange(boolean selfChange) {
+            mHandler.post(() -> {
+                mShowNetworkTraffic = Settings.System.getIntForUser(mContext.getContentResolver(),
+                        Settings.System.NETWORK_TRAFFIC_ENABLED, 0,
+                        UserHandle.USER_CURRENT) == 1;
+                updateNetworkTraffic();
+            });
+        }
+    };
 
     private final void updateTTY() {
         if (mTelecomManager == null) {
