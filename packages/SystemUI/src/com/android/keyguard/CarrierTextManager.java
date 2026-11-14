@@ -372,7 +372,9 @@ public class CarrierTextManager {
             int slotId = subs.get(i).getSimSlotIndex();
             carrierNames[i] = "";
             subsIds[i] = subId;
-            subOrderBySlot[slotId] = i;
+            if (slotId >= 0 && slotId < subOrderBySlot.length) {
+                subOrderBySlot[slotId] = i;
+            }
             int simState = simPinUseSlotId() ? mKeyguardUpdateMonitor.getSimStateForSlotId(slotId)
                     :  mKeyguardUpdateMonitor.getSimState(subId);
             CharSequence carrierName = subs.get(i).getCarrierName();

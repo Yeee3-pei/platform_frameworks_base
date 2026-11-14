@@ -75,6 +75,11 @@ public class OperatorInfo implements Parcelable {
         return mRan;
     }
 
+    /** Vendor compatibility accessor for the network access mode. */
+    public int getAccessMode() {
+        return 0;
+    }
+
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     OperatorInfo(String operatorAlphaLong,
                 String operatorAlphaShort,
