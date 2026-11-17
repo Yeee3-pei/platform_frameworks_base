@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Auto-brightness toggle label in QS brightness slider -->
+    <string name="crdroid_auto_brightness">Auto</string>
+</resources>

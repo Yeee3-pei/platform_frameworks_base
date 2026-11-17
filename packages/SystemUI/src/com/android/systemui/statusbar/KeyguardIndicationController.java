@@ -69,6 +69,7 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.util.Pair;
@@ -125,6 +126,7 @@ import com.android.systemui.util.wakelock.WakeLock;
 
 import java.io.PrintWriter;
 import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -639,6 +641,13 @@ public class KeyguardIndicationController {
             String powerIndication = computePowerIndication();
             if (DEBUG_CHARGING_SPEED) {
                 powerIndication += ",  " + (mChargingWattage / 1000) + " mW";
+            }
+            // crDroid-style lockscreen charging info, gated by lockscreen_battery_info
+            if (mPowerPluggedIn && mChargingWattage > 0 && Settings.System.getIntForUser(
+                    mContext.getContentResolver(), Settings.System.LOCKSCREEN_BATTERY_INFO,
+                    1, UserHandle.USER_CURRENT) == 1) {
+                powerIndication += "\n" + String.format(Locale.US, "%.1f W",
+                        mChargingWattage / 1e6f);
             }
 
             mKeyguardLogger.logUpdateBatteryIndication(powerIndication, mPowerPluggedIn);

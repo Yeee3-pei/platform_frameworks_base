@@ -17,12 +17,17 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
+import com.android.systemui.common.ui.data.repository.configurationRepository
 import com.android.systemui.development.ui.viewmodel.buildNumberViewModelFactory
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testCase
+import com.android.systemui.qs.panels.data.repository.QSPaginatedRowsRepository
+import com.android.systemui.qs.panels.domain.interactor.QSPaginatedRowsInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.editModeButtonViewModelFactory
 
 val Kosmos.paginatedGridViewModel by
     Kosmos.Fixture {
+        testCase.context.orCreateTestableResources
         PaginatedGridViewModel(
             iconTilesViewModel,
             qsColumnsViewModelFactory,
@@ -30,6 +35,14 @@ val Kosmos.paginatedGridViewModel by
             buildNumberViewModelFactory,
             editModeButtonViewModelFactory,
             falsingInteractor,
+            QSPaginatedRowsInteractor(
+                applicationCoroutineScope,
+                QSPaginatedRowsRepository(
+                    testCase.context,
+                    testCase.context.resources,
+                    configurationRepository,
+                ),
+            ),
         )
     }
 

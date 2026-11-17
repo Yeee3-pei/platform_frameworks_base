@@ -62,7 +62,8 @@ class QSColumnsViewModelTest : SysuiTestCase() {
                 R.integer.quick_settings_split_shade_num_columns,
                 SINGLE_SPLIT_SHADE_COLUMNS,
             )
-            qsColumnsRepository = QSColumnsRepository(mainResources, configurationRepository)
+            qsColumnsRepository =
+                QSColumnsRepository(testCase.context, mainResources, configurationRepository)
         }
 
     @Test

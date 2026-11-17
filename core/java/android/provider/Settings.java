@@ -6587,6 +6587,28 @@ public final class Settings {
                 "status_bar_icon_scale_factor_setting";
 
         /**
+         * Whether the user-configured heads-up notification timeout is used
+         * instead of the system default. 1 = enabled, 0 = disabled (default)
+         * @hide
+         */
+        public static final String HEADS_UP_TIMEOUT_ENABLED =
+                "heads_up_timeout_enabled";
+
+        /**
+         * Heads-up notification auto-dismiss timeout in seconds
+         * (default 5, only used when heads_up_timeout_enabled is set)
+         * @hide
+         */
+        public static final String HEADS_UP_TIMEOUT = "heads_up_timeout";
+
+        /**
+         * Whether to show charging power info on the lock screen.
+         * 1 = show (default), 0 = hide
+         * @hide
+         */
+        public static final String LOCKSCREEN_BATTERY_INFO = "lockscreen_battery_info";
+
+        /**
          * IMPORTANT: If you add a new public settings you also have to add it to
          * PUBLIC_SETTINGS below. If the new setting is hidden you have to add
          * it to PRIVATE_SETTINGS below. Also add a validator that can validate
@@ -7084,6 +7106,23 @@ public final class Settings {
             return isCallingPackageAllowedToWriteSettings(context, Process.myUid(),
                     context.getOpPackageName(), false);
         }
+
+        /**
+         * QS panel tile layout, read by SystemUI QS panels.
+         * @hide
+         */
+        public static final String QS_TILES_COLUMNS = "qs_tiles_columns";
+        /** @hide */
+        public static final String QS_TILES_COLUMNS_LANDSCAPE = "qs_tiles_columns_landscape";
+        /** @hide */
+        public static final String QS_TILES_ROWS = "qs_tiles_rows";
+        /** @hide */
+        public static final String QS_TILES_ROWS_LANDSCAPE = "qs_tiles_rows_landscape";
+        /** @hide */
+        public static final String QQS_TILES_ROWS = "qqs_tiles_rows";
+        /** @hide */
+        public static final String QQS_TILES_ROWS_LANDSCAPE = "qqs_tiles_rows_landscape";
+
     }
 
     /**
