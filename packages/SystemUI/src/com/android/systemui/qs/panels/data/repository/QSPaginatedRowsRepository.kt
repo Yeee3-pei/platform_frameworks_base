@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-// QSPaginatedRowsRepository.kt
 package com.android.systemui.qs.panels.data.repository
 
 import android.content.Context

@@ -322,7 +322,7 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         }
 
         // scale image to fit new icon size
-        // shortcut: scales system icons only; notification icons intentionally unaffected
+        // scales system icons only; notification icons intentionally unaffected
         mIconScale = iconScale * mScaleToFitNewIconSize * mUserIconScale;
     }
 
