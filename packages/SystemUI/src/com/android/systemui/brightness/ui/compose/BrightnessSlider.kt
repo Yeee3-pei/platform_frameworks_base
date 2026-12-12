@@ -33,18 +33,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -79,8 +74,12 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,6 +128,8 @@ fun BrightnessSlider(
     modifier: Modifier = Modifier,
     showToast: () -> Unit = {},
     hapticsViewModelFactory: SliderHapticsViewModel.Factory,
+    autoMode: Boolean = false,
+    onAutoToggle: () -> Unit = {},
 ) {
     var value by remember(gammaValue) { mutableIntStateOf(gammaValue) }
     val animatedValue by
@@ -190,6 +191,7 @@ fun BrightnessSlider(
             }
         }
     }
+    val autoPainter: Painter = painterResource(R.drawable.ic_qs_brightness_auto_on)
 
     Slider(
         value = animatedValue,
@@ -274,6 +276,18 @@ fun BrightnessSlider(
                             drawContent()
 
                             val yOffset = size.height / 2 - IconSize.toSize().height / 2
+                            if (autoMode) {
+                                translate(IconPadding.toPx(), yOffset) {
+                                    with(autoPainter) {
+                                        draw(
+                                            IconSize.toSize(),
+                                            colorFilter = ColorFilter.tint(activeIconColor),
+                                            alpha = 1f,
+                                        )
+                                    }
+                                }
+                                return@drawWithContent
+                            }
                             val activeTrackStart = 0f
                             val activeTrackEnd =
                                 size.width * sliderState.coercedValueAsFraction -
@@ -364,6 +378,32 @@ fun BrightnessSliderContainer(
 
     var dragging by remember { mutableStateOf(false) }
 
+    var auto by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    auto = isAutoBrightness(context)
+                }
+            }
+        context.contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
+            false,
+            observer,
+        )
+        observer.onChange(false)
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+    val onAutoToggle: () -> Unit = {
+        Settings.System.putInt(
+            context.contentResolver,
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            if (auto) Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            else Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+        )
+    }
+    val autoToggleDesc = stringResource(R.string.brightness_slider_auto_toggle)
+
     // Use dragging instead of viewModel.showMirror so the color starts changing as soon as the
     // dragging state changes. If not, we may be waiting for the background to finish fading in
     // when stopping dragging
@@ -372,19 +412,12 @@ fun BrightnessSliderContainer(
             if (dragging) containerColors.mirrorColor else containerColors.idleColor
         )
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            AutoBrightnessChip()
-        }
-        Box(
-            modifier =
-                Modifier.padding(vertical = { SliderBackgroundFrameSize.height.roundToPx() })
-                    .fillMaxWidth()
-                    .sysuiResTag("brightness_slider")
-        ) {
+    Box(
+        modifier =
+            modifier.padding(vertical = { SliderBackgroundFrameSize.height.roundToPx() })
+                .fillMaxWidth()
+                .sysuiResTag("brightness_slider")
+    ) {
         BrightnessSlider(
             gammaValue = gamma,
             valueRange = viewModel.minBrightness.value..viewModel.maxBrightness.value,
@@ -424,55 +457,28 @@ fun BrightnessSliderContainer(
             showToast = {
                 viewModel.showToast(context, R.string.quick_settings_brightness_unable_adjust_msg)
             },
+            autoMode = auto,
+            onAutoToggle = onAutoToggle,
         )
-        }
+        Box(
+            modifier =
+                Modifier.align(Alignment.CenterStart)
+                    .padding(start = SliderBackgroundFrameSize.width)
+                    .width(44.dp)
+                    .height(40.dp)
+                    .semantics { contentDescription = autoToggleDesc }
+                    .clickable(onClick = onAutoToggle)
+                    .sysuiResTag("auto_toggle"),
+        )
     }
 }
 
-/** crDroid-style auto-brightness toggle above the QS brightness slider (Lineage equivalent lived in the dead View pipeline). */
-@Composable
-private fun AutoBrightnessChip() {
-    val context = LocalContext.current
-    var auto by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) {
-        val observer =
-            object : ContentObserver(Handler(Looper.getMainLooper())) {
-                override fun onChange(selfChange: Boolean) {
-                    auto =
-                        Settings.System.getInt(
-                            context.contentResolver,
-                            Settings.System.SCREEN_BRIGHTNESS_MODE,
-                            0,
-                        ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                }
-            }
-        context.contentResolver.registerContentObserver(
-            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
-            false,
-            observer,
-        )
-        observer.onChange(false)
-        onDispose { context.contentResolver.unregisterContentObserver(observer) }
-    }
-    Text(
-        text = stringResource(R.string.crdroid_auto_brightness),
-        style = MaterialTheme.typography.labelMedium,
-        color =
-            if (auto) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier =
-            Modifier.clip(RoundedCornerShape(8.dp))
-                .clickable {
-                    Settings.System.putInt(
-                        context.contentResolver,
-                        Settings.System.SCREEN_BRIGHTNESS_MODE,
-                        if (auto) Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                        else Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
-                    )
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-}
+private fun isAutoBrightness(context: Context): Boolean =
+    Settings.System.getInt(
+        context.contentResolver,
+        Settings.System.SCREEN_BRIGHTNESS_MODE,
+        0,
+    ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
 
 data class ContainerColors(val idleColor: Color, val mirrorColor: Color) {
     companion object {
